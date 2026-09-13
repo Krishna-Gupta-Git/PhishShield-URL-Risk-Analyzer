@@ -13,24 +13,37 @@ def get_domain_info(url):
     """
 
     try:
-        # Extract the domain from the URL
-        domain = urlparse(url).netloc
+        # Make sure the URL has a scheme
+        if not url.startswith(("http://", "https://")):
+            url = "https://" + url
 
-        # Remove 'www.' if present
+        # Extract domain
+        parsed_url = urlparse(url)
+        domain = parsed_url.netloc
+
+        # Remove port if present
+        domain = domain.split(":")[0]
+
+        # Remove www.
         if domain.startswith("www."):
             domain = domain[4:]
+
+        if not domain:
+            print("WHOIS Error: Could not extract domain")
+            return None
+
+        print("WHOIS lookup for:", domain)
 
         # Perform WHOIS lookup
         data = whois.whois(domain)
 
-        # Get creation date
+        # Creation date
         creation = data.creation_date
 
-        # Some WHOIS servers return a list of dates
         if isinstance(creation, list):
             creation = creation[0]
 
-        # Get expiration date
+        # Expiration date
         expiry = data.expiration_date
 
         if isinstance(expiry, list):
@@ -55,10 +68,9 @@ def get_domain_info(url):
         else:
             age_status = "🟢 Established Domain"
 
-        # Return cleaned information
         return {
             "domain": domain,
-            "registrar": data.registrar,
+            "registrar": data.registrar or "Not Available",
             "creation_date": creation,
             "expiration_date": expiry,
             "domain_age": age,
